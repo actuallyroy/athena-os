@@ -1,0 +1,26 @@
+#!/bin/sh
+# Athena minimal OS — PID 1 (init), running from initramfs
+mount -t proc none /proc 2>/dev/null
+mount -t sysfs none /sys 2>/dev/null
+mount -t devtmpfs none /dev 2>/dev/null
+
+clear
+echo ""
+echo "  ___    _   _                       ___  ____  "
+echo " / _ \\  | |_| |__   ___ _ __   __ _  / _ \\/ ___| "
+echo "| |_| | | __| '_ \\ / _ \\ '_ \\ / _\` || | | \\___ \\ "
+echo "|  _  | | |_| | | |  __/ | | | (_| || |_| |___) |"
+echo "|_| |_|  \\__|_| |_|\\___|_| |_|\\__,_| \\___/|____/ "
+echo ""
+echo "  Athena OS  ·  minimal Linux kernel build  ·  PID 1 = /init"
+echo "  ------------------------------------------------------------"
+echo "  kernel : $(uname -sr)"
+echo "  arch   : $(uname -m)"
+echo "  built  : foundation spike for Project Athena"
+echo "  ------------------------------------------------------------"
+echo ""
+echo "  This is a real OS booted from kernel source in QEMU."
+echo "  It is NOT Android and cannot run Android apps (by design)."
+echo "  Type 'poweroff -f' or close QEMU to exit."
+echo ""
+exec /bin/sh

@@ -1,0 +1,13 @@
+# secrets — never commit
+azure/.rdp-password
+**/athena.conf
+**/.athena_aoai.env
+*.key
+*.pem
+# build noise
+*.log
+__pycache__/
+# build artifacts (BusyBox spike kernel/initramfs)
+osbuild/out/
+# claude session state
+.claude/

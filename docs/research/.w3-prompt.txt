@@ -1,0 +1,9 @@
+You are Worker ECHO for Project Athena (an AI-native Android OS built as an AOSP fork). Read docs/LAYER1_OS_PLAN.md for context. Your scoped research task: assess RISK #3 — keeping off-screen apps RESUMED and rendering (the hardest framework challenge).
+
+Answer concretely, using web search and reasoning about AOSP internals:
+1. By default, how does Android gate activity lifecycle on visibility/focus? When an app is on a non-focused or virtual display, does it get paused/stopped, and what stops it from rendering?
+2. Explain the existing "multi-resume" / per-display-focus machinery: config_perDisplayFocusEnabled, the top-resumed-activity concept (Android 10+), and how RootWindowContainer / DisplayContent / ActivityRecord decide visibility and resumed state. Cite the real classes/flags.
+3. What exactly would an AOSP fork need to change to force activities on Athena virtual displays to stay visible+RESUMED regardless of physical screen, while real apps keep decoding video / running timers? List concrete touch points and the likely failure modes (apps that self-pause on onStop/window-focus-lost).
+4. Feasibility verdict: is this tractable by patching the framework, or are there deep blockers? Suggest a minimal Phase 2 experiment to prove it.
+
+Write your findings as markdown to docs/research/risk-lifecycle.md (concise, structured, with a clear verdict and confidence level). When completely finished, print exactly: WORKER3_DONE

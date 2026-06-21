@@ -1,0 +1,27 @@
+// Athena Primitives Harness — Phase 1a/1b
+// Platform-signed, privileged in-tree app that exercises the four Layer-1 primitives:
+//   #1 off-screen (TRUSTED) virtual display, #3 per-display input injection, #4 frame capture.
+// Built in-tree so it gets @hide API access + the signature perms (path B) directly.
+android_app {
+    name: "AthenaHarness",
+    srcs: ["src/**/*.java"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    manifest: "AndroidManifest.xml",
+    required: ["privapp_whitelist_com.athena.harness"],
+    optimize: {
+        enabled: false,
+    },
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+// Privileged-permission allowlist so the signature perms are actually granted in /system/priv-app.
+prebuilt_etc {
+    name: "privapp_whitelist_com.athena.harness",
+    sub_dir: "permissions",
+    src: "privapp_whitelist_com.athena.harness.xml",
+    filename_from_src: true,
+}

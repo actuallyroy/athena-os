@@ -1,0 +1,60 @@
+diff --git a/services/core/java/com/android/server/wm/ActivityRecord.java b/services/core/java/com/android/server/wm/ActivityRecord.java
+index bd5c72a6e..1e0d920d3 100644
+--- a/services/core/java/com/android/server/wm/ActivityRecord.java
++++ b/services/core/java/com/android/server/wm/ActivityRecord.java
+@@ -5949,6 +5949,14 @@ final class ActivityRecord extends WindowToken {
+             return false;
+         }
+ 
++        // Athena: an app on a workspace display stays visible regardless of physical-screen
++        // sleep/keyguard/focus, so the AI keeps getting rendered frames. It already passed the
++        // occlusion/user check above (visibleIgnoringKeyguard), so this only bypasses the
++        // sleep/keyguard/presentation gates below.
++        if (mDisplayContent != null && mDisplayContent.isAthenaDisplay()) {
++            return true;
++        }
++
+         // Activity in a root pinned task should not be visible if the root task is in force
+         // hidden state.
+         // Typically due to the FLAG_FORCE_HIDDEN_FOR_PINNED_TASK set on the root task, which is a
+diff --git a/services/core/java/com/android/server/wm/DisplayContent.java b/services/core/java/com/android/server/wm/DisplayContent.java
+index c55085d3e..4397ea02b 100644
+--- a/services/core/java/com/android/server/wm/DisplayContent.java
++++ b/services/core/java/com/android/server/wm/DisplayContent.java
+@@ -495,6 +495,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+      */
+     boolean mDisplayScalingDisabled;
+     final Display mDisplay;
++    /** Athena: true when this is a workspace display whose apps must stay visible+resumed. */
++    final boolean mIsAthenaDisplay;
++    boolean isAthenaDisplay() { return mIsAthenaDisplay; }
+     private final DisplayInfo mDisplayInfo = new DisplayInfo();
+ 
+     /**
+@@ -1277,6 +1280,11 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
+         mDisplay = display;
+         mDisplayId = display.getDisplayId();
+         mCurrentUniqueDisplayId = display.getUniqueId();
++        // Athena: tag workspace displays (named "athena-*") so the AI's headless apps can be
++        // kept visible + resumed regardless of physical-screen focus/sleep. Vanilla displays
++        // are untouched (the flag is false for them).
++        final String dn = display.getName();
++        mIsAthenaDisplay = dn != null && dn.startsWith("athena");
+         mWallpaperController = new WallpaperController(mWmService, this);
+         display.getDisplayInfo(mDisplayInfo);
+         display.getMetrics(mDisplayMetrics);
+diff --git a/services/core/java/com/android/server/wm/TaskFragment.java b/services/core/java/com/android/server/wm/TaskFragment.java
+index d84d8882a..3197fa78c 100644
+--- a/services/core/java/com/android/server/wm/TaskFragment.java
++++ b/services/core/java/com/android/server/wm/TaskFragment.java
+@@ -2179,6 +2179,10 @@ class TaskFragment extends WindowContainer<WindowContainer> {
+         if (dc == null) {
+             return mAtmService.isSleepingLocked();
+         }
++        // Athena: workspace-display activities never sleep, so headless apps keep running.
++        if (dc.isAthenaDisplay()) {
++            return false;
++        }
+         if (!dc.isSleeping()) {
+             return false;
+         }

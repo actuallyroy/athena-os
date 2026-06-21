@@ -1,0 +1,85 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Athena Console</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--line:#1f2937;--ai:#3b82f6;--ask:#f59e0b;--user:#10b981;--txt:#e5e7eb;--mut:#94a3b8}
+*{box-sizing:border-box;font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt);height:100vh;display:flex}
+#left{width:42%;min-width:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#05070c;border-right:1px solid var(--line);padding:16px}
+#screen{max-height:92vh;border-radius:22px;border:6px solid #1e293b;box-shadow:0 10px 40px rgba(0,0,0,.6);background:#000}
+#scap{color:var(--mut);font-size:12px;margin-top:10px}
+#right{flex:1;display:flex;flex-direction:column;min-width:0}
+header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .dot{width:9px;height:9px;border-radius:50%;background:#475569}
+header .dot.on{background:#10b981;box-shadow:0 0 8px #10b981}
+header .sp{flex:1}
+header label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;cursor:pointer}
+#log{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 13px;border-radius:13px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.ai{background:#0f1b30;border:1px solid #1d3a63;align-self:flex-start}
+.ai:before{content:"🤖 Athena";display:block;font-size:11px;color:var(--ai);margin-bottom:3px}
+.ask{background:#2a1f06;border:1px solid #7c5a12;align-self:flex-start}
+.ask:before{content:"❓ Athena needs you";display:block;font-size:11px;color:var(--ask);margin-bottom:3px}
+.user{background:#06281c;border:1px solid #12614a;align-self:flex-end}
+.user:before{content:"🧑 You";display:block;font-size:11px;color:var(--user);margin-bottom:3px}
+.status{align-self:center;color:var(--mut);font-size:12px;background:#0e1422;padding:5px 12px;border-radius:20px}
+#bar{padding:14px;border-top:1px solid var(--line);display:flex;gap:9px;align-items:center}
+#txt{flex:1;background:#0e1422;border:1px solid var(--line);color:var(--txt);padding:12px 14px;border-radius:12px;font-size:14px;outline:none}
+#txt:focus{border-color:var(--ai)}
+button{border:none;border-radius:12px;padding:12px 16px;font-size:14px;font-weight:600;cursor:pointer;color:#fff}
+#send{background:var(--ai)} #mic{background:#1f2937;font-size:18px;padding:12px 14px} #mic.rec{background:# dc2626;background:#dc2626;animation:p 1s infinite}
+@keyframes p{50%{opacity:.55}}
+.ask.pending{animation:g 1.4s infinite} @keyframes g{50%{box-shadow:0 0 0 3px rgba(245,158,11,.25)}}
+</style></head><body>
+<div id="left">
+  <img id="screen" src="http://localhost:8080/" alt="AI workspace (live)">
+  <div id="scap">● LIVE — the AI's headless workspace (display <span id="d">?</span>)</div>
+</div>
+<div id="right">
+  <header>
+    <span class="dot" id="dot"></span><h1>Athena Console</h1><span class="sp"></span>
+    <label><input type="checkbox" id="tts" checked> 🔊 narrate</label>
+  </header>
+  <div id="log"></div>
+  <div id="bar">
+    <button id="mic" title="Hold to speak">🎤</button>
+    <input id="txt" placeholder="Tell Athena what to do — or answer its question…" autocomplete="off">
+    <button id="send">Send</button>
+  </div>
+</div>
+<script>
+const log=document.getElementById('log'),txt=document.getElementById('txt'),tts=document.getElementById('tts'),dot=document.getElementById('dot');
+let awaiting=false;
+function add(kind,text){const d=document.createElement('div');
+  d.className=(kind=='ai'?'msg ai':kind=='ask'?'msg ask pending':kind=='user'?'msg user':'msg status');
+  d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;
+  if((kind=='ai'||kind=='ask')&&tts.checked)speak(text);
+  if(kind=='ask'){awaiting=true;txt.focus();txt.placeholder='Answer Athena…';}
+}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+const es=new EventSource('/events');
+es.onopen=()=>dot.classList.add('on');
+es.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.kind=='idle'){awaiting=false;txt.placeholder='Tell Athena what to do…';
+    [...document.querySelectorAll('.ask.pending')].forEach(x=>x.classList.remove('pending'));return;}
+  add(m.kind,m.text);
+  if(m.kind=='user'||m.kind=='status'&&m.text.startsWith('🎯')){[...document.querySelectorAll('.ask.pending')].forEach(x=>x.classList.remove('pending'));}
+};
+function send(){const t=txt.value.trim();if(!t)return;add('user',t);
+  fetch('/prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});
+  txt.value='';awaiting=false;}
+document.getElementById('send').onclick=send;
+txt.addEventListener('keydown',e=>{if(e.key=='Enter')send();});
+// voice: hold mic to record -> Azure transcribe -> fill box
+let mr,chunks=[];const mic=document.getElementById('mic');
+async function startRec(){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
+  mr=new MediaRecorder(s);chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
+  mr.onstop=async()=>{const b=new Blob(chunks,{type:'audio/webm'});
+    add('status','transcribing…');const r=await fetch('/transcribe',{method:'POST',body:b});const j=await r.json();
+    if(j.text){txt.value=j.text;send();}else add('status','⚠️ could not transcribe'+(j.error?': '+j.error:''));
+    s.getTracks().forEach(t=>t.stop());};
+  mr.start();mic.classList.add('rec');}catch(e){add('status','🎤 mic blocked: '+e.message);}}
+function stopRec(){if(mr&&mr.state!='inactive'){mr.stop();mic.classList.remove('rec');}}
+mic.onmousedown=startRec;mic.onmouseup=stopRec;mic.onmouseleave=stopRec;
+mic.ontouchstart=e=>{e.preventDefault();startRec();};mic.ontouchend=stopRec;
+fetch('/disp').then(r=>r.text()).then(t=>document.getElementById('d').textContent=t).catch(()=>{});
+</script></body></html>

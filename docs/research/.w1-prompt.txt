@@ -1,0 +1,9 @@
+You are Worker 1 for Project Athena (an AI-native Android OS built as an AOSP fork). Read docs/LAYER1_OS_PLAN.md for context. Your scoped research task: assess RISK #1 — Play Integrity / hardware attestation on a custom, unlocked-bootloader AOSP build.
+
+Answer concretely, using web search where helpful:
+1. What does Google Play Integrity API check (MEETS_DEVICE_INTEGRITY / STRONG_INTEGRITY / basic) and what fails on a self-built userdebug AOSP image with unlocked bootloader?
+2. Which categories of target apps in the PRD (ride-hailing like Uber, food delivery, payments/UPI like GPay/PhonePe, banking, Gmail/browser) actually refuse to run or degrade vs. which tolerate failed integrity?
+3. Mitigation options (e.g. building a userdebug vs user image, signing, locked bootloader with custom keys, keystore/keymaster, known community approaches) — and an honest verdict on how fragile each is.
+4. Bottom line: is "operate ANY app" realistic on a custom OS, or must Athena plan around a subset? Recommend a concrete validation test to run in Phase 1.
+
+Write your findings as markdown to docs/research/risk-play-integrity.md (concise, structured, with a clear verdict and confidence level). When completely finished, print exactly: WORKER1_DONE

@@ -1,0 +1,10 @@
+You are Worker 2 for Project Athena (an AI-native Android OS built as an AOSP fork). Read docs/LAYER1_OS_PLAN.md for context. Your scoped research task: assess RISK #2 — the FLAG_SECURE / virtual-display frame-capture limitation.
+
+Answer concretely, using web search where helpful:
+1. Confirm the exact behavior: when an app window sets FLAG_SECURE (or plays DRM/Widevine content), what does it render to a VirtualDisplay / ImageReader capture? (black frames? blocked?) Cite how SurfaceFlinger handles secure surfaces on non-secure vs secure virtual displays.
+2. Does VIRTUAL_DISPLAY_FLAG_SECURE change this, and what does a display need to be considered "secure" (Widevine L1 / protected hardware path)? Can a custom OS owner legitimately capture these?
+3. Which of the 3 MVP flows are affected: image viewing, video playback (YouTube/Netflix — DRM vs non-DRM), web browser? Which banking/payment screens use FLAG_SECURE?
+4. Platform-level workarounds available to an AOSP fork (we own the framework) and how risky/hacky each is.
+5. Bottom line verdict + a recommendation for how to scope the MVP video use case around this.
+
+Write your findings as markdown to docs/research/risk-flag-secure.md (concise, structured, with a clear verdict and confidence level). When completely finished, print exactly: WORKER2_DONE
